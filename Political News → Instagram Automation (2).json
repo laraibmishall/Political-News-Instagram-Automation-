@@ -1,0 +1,2267 @@
+{
+  "name": "Political News → Instagram Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "file",
+        "options": {}
+      },
+      "id": "c58d2c76-a1c0-4804-87e6-ef8f1099e4af",
+      "name": "Send Photo to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        -848,
+        1248
+      ],
+      "webhookId": "d36c6c33-a012-46de-ac82-fe0c0f835af7",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "wOjmZIkS0fjZFN6y",
+          "name": "Slack OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI",
+          "mode": "list",
+          "cachedResultName": "POLITICAL NEWS ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1035176206,
+          "mode": "list",
+          "cachedResultName": "ProcessedLog",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit#gid=1035176206"
+        },
+        "options": {}
+      },
+      "id": "e46035b1-911d-4a03-b597-58c9a6f8ae11",
+      "name": "Read Processed Log1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -5024,
+        1456
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7QGNj1zeNQ5ol5fy",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI",
+          "mode": "list",
+          "cachedResultName": "POLITICAL NEWS ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1346431434,
+          "mode": "list",
+          "cachedResultName": "PoliticalFigures",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit#gid=1346431434"
+        },
+        "options": {}
+      },
+      "id": "49308cc9-49d7-4c2e-9721-88a524af8c6f",
+      "name": "Read Political Figures1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -4848,
+        1456
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7QGNj1zeNQ5ol5fy",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Remove figures that already exist in the processed log\nconst processed = new Set($('Read Processed Log1').all().map(i => i.json.figure));\nconst figures = $input.all().map(i => i.json.figure);\nconst distinct = [...new Set(figures)].filter(f => !processed.has(f));\nreturn distinct.map(f => ({ json: { figure: f } }));"
+      },
+      "id": "e02acf26-a338-4730-9229-188d62f8f469",
+      "name": "Dedupe Distinct Figures1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4576,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.length ?? $items().length }}",
+              "rightValue": 5,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "03742601-1d51-46fa-998e-21ac4b1fff72",
+      "name": "Exactly 5 Distinct Figures?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -4368,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "87ad6d1f-09bb-4e30-b8b6-6a96754a4aab",
+      "name": "Loop Over Figures1",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -4144,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"query\": $json.figure + \" news today\", \"max_results\": 5 } }}",
+        "options": {}
+      },
+      "id": "e0322f88-7196-4b40-a73a-33bb829a3ca9",
+      "name": "Tavily News Search1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -3920,
+        1360
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wqBqGQbcsE51kdVL",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = $json.results || [];\nconst top = results[0] || {};\nreturn [{ json: { figure: $('Loop Over Figures1').item.json.figure, title: top.title, url: top.url, content: top.content } }];"
+      },
+      "id": "a1b1ea2f-0be9-4734-9c68-360ee9f731fb",
+      "name": "Extract Top Article1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3696,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Given this article about {{ $json.figure }}:\nTitle: {{ $json.title }}\nContent: {{ $json.content }}\n\nDecide if this is genuinely newsworthy and NOT a duplicate of prior coverage. Write a punchy Instagram-ready headline (max 12 words) and a one-line source summary.",
+        "hasOutputParser": true,
+        "options": {
+          "maxIterations": 3
+        }
+      },
+      "id": "2bdea594-b498-40c7-ae33-d17058348c17",
+      "name": "Evaluate & Write Headline1",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -3488,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "={\n  \"type\": \"object\",\n  \"properties\": {\n    \"newsworthy\": { \"type\": \"boolean\" },\n    \"isNew\": { \"type\": \"boolean\" },\n    \"headline\": { \"type\": \"string\" },\n    \"sourceSummary\": { \"type\": \"string\" }\n  },\n  \"required\": [\"newsworthy\", \"isNew\", \"headline\", \"sourceSummary\"]\n}"
+      },
+      "id": "33aa29af-9840-4ccb-9eb7-7c39d45a49a1",
+      "name": "Evaluation Schema1",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -3328,
+        1552
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = $json.output ?? $json;\nreturn [{ json: {\n  figure: $('Loop Over Figures1').item.json.figure,\n  headline: out.headline,\n  sourceSummary: out.sourceSummary,\n  url: $('Extract Top Article1').item.json.url,\n  newsworthyAndNew: !!(out.newsworthy && out.isNew)\n} }];"
+      },
+      "id": "3630edae-761a-4eac-b6e6-c71383660b36",
+      "name": "Assess & Decide1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3216,
+        1376
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.newsworthyAndNew }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3804aa2e-63ef-4aa9-ac7e-e052135194b9",
+      "name": "Newsworthy & New?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -3040,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI",
+          "mode": "list",
+          "cachedResultName": "POLITICAL NEWS ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1035176206,
+          "mode": "list",
+          "cachedResultName": "ProcessedLog",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit#gid=1035176206"
+        },
+        "filtersUI": {
+          "values": [
+            {}
+          ]
+        },
+        "options": {}
+      },
+      "id": "1e632436-0e39-427a-9bc2-f483307acbc1",
+      "name": "Log Skipped1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -3040,
+        1568
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7QGNj1zeNQ5ol5fy",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"query\": $json.figure + \" official photo\", \"include_images\": true, \"max_results\": 3 } }}",
+        "options": {}
+      },
+      "id": "61e401d2-033c-4aa1-bff2-0190f4b4e078",
+      "name": "Image Search1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2816,
+        1248
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wqBqGQbcsE51kdVL",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.images[0] }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "95afbf3b-6cb0-4982-a86d-3945188d8a8b",
+      "name": "Download Image1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2608,
+        1248
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Look at the attached image. Does it clearly and accurately show {{ $('Assess & Decide1').first().json.figure }}? Answer with match true/false and a confidence note.",
+        "hasOutputParser": true,
+        "options": {
+          "maxIterations": 3
+        }
+      },
+      "id": "2a154a56-e5c5-4781-8c23-90763d3c8b84",
+      "name": "Verify Image Identity1",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -2464,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "52561d5e-dee1-451e-9920-7c1fd30ed9f1",
+      "name": "Gemini (Vision)1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -2496,
+        1696
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "c45zmvxrmOHS98ku",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "={\n  \"type\": \"object\",\n  \"properties\": {\n    \"match\": { \"type\": \"boolean\" },\n    \"confidence\": { \"type\": \"string\" }\n  },\n  \"required\": [\"match\", \"confidence\"]\n}"
+      },
+      "id": "e694c5b3-2ff2-4fc3-8d82-772d3e1fe8c1",
+      "name": "Verification Schema1",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -2304,
+        1696
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.output?.match ?? $json.match }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "57382063-0754-402e-9e15-903e9f85554b",
+      "name": "Image Matches Figure?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -2128,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI",
+          "mode": "list",
+          "cachedResultName": "POLITICAL NEWS ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1035176206,
+          "mode": "list",
+          "cachedResultName": "ProcessedLog",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit#gid=1035176206"
+        },
+        "options": {}
+      },
+      "id": "e3f10ba3-00d0-4d2e-81d9-1b7f4fe06492",
+      "name": "Log Image Mismatch1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -2144,
+        912
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7QGNj1zeNQ5ol5fy",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "figure",
+              "value": "={{ $('Assess & Decide1').item.json.figure }}",
+              "type": "string"
+            },
+            {
+              "name": "headline",
+              "value": "={{ $('Assess & Decide1').item.json.headline }}",
+              "type": "string"
+            },
+            {
+              "name": "sourceSummary",
+              "value": "={{ $('Assess & Decide1').item.json.sourceSummary }}",
+              "type": "string"
+            },
+            {
+              "name": "template",
+              "value": "Clean Blue Lower-Third",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "09af7bd5-50f7-4de8-8aac-5f1fc12ccefe",
+      "name": "Prepare Branded Layout1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1936,
+        1248
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hcti.io/v1/image",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"html\": \"<div class='card'><img class='bg' src='\" + $('Image Search1').first().json.images[0] + \"'/><div class='overlay'><h1>\" + $json.headline + \"</h1></div></div>\", \"css\": \"body{margin:0;padding:0;} .card{position:relative;width:1080px;height:1080px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000;} .bg{width:100%;height:100%;object-fit:cover;} .overlay{position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0));padding:60px 40px 40px;box-sizing:border-box;} .overlay h1{color:#fff;font-family:Arial, sans-serif;font-size:44px;font-weight:800;margin:0;line-height:1.2;}\" } }}",
+        "options": {}
+      },
+      "id": "c927b59e-af68-4575-978e-df019c2b78a2",
+      "name": "Compose Branded Image1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1728,
+        1248
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "ImEXsD4eYT2jQJME",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "you@example.com",
+        "subject": "=Approve Instagram post: {{ $('Assess & Decide1').item.json.figure }}",
+        "message": "=Figure: {{ $('Assess & Decide1').item.json.figure }}\nHeadline: {{ $('Assess & Decide1').item.json.headline }}\nSource: {{ $('Assess & Decide1').item.json.sourceSummary }} — <a href=\"{{ $('Assess & Decide1').item.json.url }}\">article</a>\nTemplate: Clean Blue Lower-Third\n\nPreview:\n{{ $json.url }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "disapproveLabel": "Reject"
+          }
+        },
+        "options": {}
+      },
+      "id": "321cb445-b7da-4599-808f-d98648c381fc",
+      "name": "Email Approval Request1",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -1504,
+        1248
+      ],
+      "webhookId": "49e9e3ba-fcbe-4140-822f-1ad6cf437fe3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "H19I3Rv1YyQfsl1D",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f38ff0d1-91fa-4b05-8917-074eec6d1f4e",
+      "name": "Approved?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1280,
+        1248
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI",
+          "mode": "list",
+          "cachedResultName": "POLITICAL NEWS ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1035176206,
+          "mode": "list",
+          "cachedResultName": "ProcessedLog",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit#gid=1035176206"
+        },
+        "options": {}
+      },
+      "id": "31af591a-8dea-4ca2-80d5-d420cc19ccc2",
+      "name": "Log Rejected1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -1328,
+        896
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7QGNj1zeNQ5ol5fy",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Compose Branded Image1').item.json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "4c0158d2-3372-4952-b229-9e051e89b4a1",
+      "name": "Download Branded Image1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1056,
+        1248
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI",
+          "mode": "list",
+          "cachedResultName": "POLITICAL NEWS ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1035176206,
+          "mode": "list",
+          "cachedResultName": "ProcessedLog",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit#gid=1035176206"
+        },
+        "options": {}
+      },
+      "id": "b7017712-7fe7-46c5-8342-f9ad10ac7037",
+      "name": "Log Published1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -624,
+        1248
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7QGNj1zeNQ5ol5fy",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -3632,
+        1568
+      ],
+      "id": "64b6e94e-b202-46e1-bc75-a2ed081f0d3c",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "zLoD6Il04MHEu6b1",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "12747327-cfe0-42af-b6f2-b38fbebb69f5",
+      "name": "Every 6 Hours1",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -5248,
+        1456
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "file",
+        "options": {
+          "channelId": []
+        }
+      },
+      "id": "ffbe4bce-3380-468e-96c9-35bff59f1083",
+      "name": "Send Photo to Slack1",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        -1504,
+        2976
+      ],
+      "webhookId": "d36c6c33-a012-46de-ac82-fe0c0f835af7"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI",
+          "mode": "list",
+          "cachedResultName": "POLITICAL NEWS ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1035176206,
+          "mode": "list",
+          "cachedResultName": "ProcessedLog",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit#gid=1035176206"
+        },
+        "options": {}
+      },
+      "id": "de5b8162-fc7b-4d74-9508-356251c53273",
+      "name": "Read Processed Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -5680,
+        3184
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7QGNj1zeNQ5ol5fy",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "",
+          "cachedResultUrl": ""
+        }
+      },
+      "id": "75a111d1-6e1d-4266-90ac-a88f69e05ea0",
+      "name": "Read Political Figures",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -5504,
+        3184
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Remove figures that already exist in the processed log\nconst processed = new Set($('Read Processed Log').all().map(i => i.json.figure));\nconst figures = $input.all().map(i => i.json.figure);\nconst distinct = [...new Set(figures)].filter(f => !processed.has(f));\nreturn distinct.map(f => ({ json: { figure: f } }));"
+      },
+      "id": "c4ffeaf5-4f03-4d2e-bfc3-9b994fe73d02",
+      "name": "Dedupe Distinct Figures",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -5232,
+        3184
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.length ?? $items().length }}",
+              "rightValue": 5,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "52a9e1f7-175e-473c-a240-12553e049f87",
+      "name": "Exactly 5 Distinct Figures?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -5024,
+        3184
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "999ea8d6-6b12-412d-9b44-e06d18331d3a",
+      "name": "Loop Over Figures",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -4800,
+        3184
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"query\": $json.figure + \" news today\", \"max_results\": 5 } }}",
+        "options": {}
+      },
+      "id": "64a02a8c-47fc-4574-89a9-21b150d248e6",
+      "name": "Tavily News Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -4576,
+        3088
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wqBqGQbcsE51kdVL",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = $json.results || [];\nconst top = results[0] || {};\nreturn [{ json: { figure: $('Loop Over Figures').item.json.figure, title: top.title, url: top.url, content: top.content } }];"
+      },
+      "id": "c83c9d24-b3ff-4493-9521-7e459185870b",
+      "name": "Extract Top Article",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4352,
+        3088
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Given this article about {{ $json.figure }}:\nTitle: {{ $json.title }}\nContent: {{ $json.content }}\n\nDecide if this is genuinely newsworthy and NOT a duplicate of prior coverage. Write a punchy Instagram-ready headline (max 12 words) and a one-line source summary.",
+        "hasOutputParser": true,
+        "options": {
+          "maxIterations": 3
+        }
+      },
+      "id": "c126342c-d00f-4cee-856e-f431991c3af4",
+      "name": "Evaluate & Write Headline",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -4144,
+        3088
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "={\n  \"type\": \"object\",\n  \"properties\": {\n    \"newsworthy\": { \"type\": \"boolean\" },\n    \"isNew\": { \"type\": \"boolean\" },\n    \"headline\": { \"type\": \"string\" },\n    \"sourceSummary\": { \"type\": \"string\" }\n  },\n  \"required\": [\"newsworthy\", \"isNew\", \"headline\", \"sourceSummary\"]\n}"
+      },
+      "id": "59341beb-9229-44d5-ab6d-a933854b93d5",
+      "name": "Evaluation Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -3984,
+        3280
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = $json.output ?? $json;\nreturn [{ json: {\n  figure: $('Loop Over Figures').item.json.figure,\n  headline: out.headline,\n  sourceSummary: out.sourceSummary,\n  url: $('Extract Top Article').item.json.url,\n  newsworthyAndNew: !!(out.newsworthy && out.isNew)\n} }];"
+      },
+      "id": "10ea9a4a-f20a-4df1-ad90-2d3a4605c004",
+      "name": "Assess & Decide",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3872,
+        3104
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.newsworthyAndNew }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "658c855e-4dbe-45e5-b905-ddc36ad7b3e8",
+      "name": "Newsworthy & New?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -3696,
+        3088
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI",
+          "mode": "list",
+          "cachedResultName": "POLITICAL NEWS ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1035176206,
+          "mode": "list",
+          "cachedResultName": "ProcessedLog",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit#gid=1035176206"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "figure": "={{ $('Assess & Decide').first().json.figure }}",
+            "status": "skipped",
+            "reason": "not newsworthy or duplicate",
+            "timestamp": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [
+            "figure"
+          ],
+          "schema": [
+            {
+              "id": "figure",
+              "displayName": "figure",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "headline",
+              "displayName": "headline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "a4538253-2e1e-40a8-823a-d51c86f5790c",
+      "name": "Log Skipped",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -3696,
+        3296
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7QGNj1zeNQ5ol5fy",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"query\": $json.figure + \" official photo\", \"include_images\": true, \"max_results\": 3 } }}",
+        "options": {}
+      },
+      "id": "d14b11b7-034d-4af4-891b-28e345de9152",
+      "name": "Image Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -3472,
+        2976
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wqBqGQbcsE51kdVL",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.images[0] }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "d5f1e3da-2de0-4cce-8f60-127e8d52c4b8",
+      "name": "Download Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -3264,
+        2976
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Look at the attached image. Does it clearly and accurately show {{ $('Assess & Decide').first().json.figure }}? Answer with match true/false and a confidence note.",
+        "hasOutputParser": true,
+        "options": {
+          "maxIterations": 3
+        }
+      },
+      "id": "c7eb231c-5e8b-49ba-943a-5aaf5591ab04",
+      "name": "Verify Image Identity",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        -3120,
+        2992
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "525bb179-1f4b-4b96-9c68-b66369d5636d",
+      "name": "Gemini (Vision)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -3152,
+        3424
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "={\n  \"type\": \"object\",\n  \"properties\": {\n    \"match\": { \"type\": \"boolean\" },\n    \"confidence\": { \"type\": \"string\" }\n  },\n  \"required\": [\"match\", \"confidence\"]\n}"
+      },
+      "id": "5bb238bc-3f6c-4715-99be-74df9b78ebf8",
+      "name": "Verification Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        -2960,
+        3424
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.output?.match ?? $json.match }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "58943873-b5e0-4959-b3fd-5d06466f3488",
+      "name": "Image Matches Figure?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -2784,
+        2992
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI",
+          "mode": "list",
+          "cachedResultName": "POLITICAL NEWS ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1035176206,
+          "mode": "list",
+          "cachedResultName": "ProcessedLog",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit#gid=1035176206"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "figure": "={{ $('Assess & Decide').first().json.figure }}",
+            "status": "image_mismatch",
+            "timestamp": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "100a7425-76f8-4e5e-b40d-04d95b8be491",
+      "name": "Log Image Mismatch",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -2800,
+        2640
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7QGNj1zeNQ5ol5fy",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "figure",
+              "value": "={{ $('Assess & Decide').item.json.figure }}",
+              "type": "string"
+            },
+            {
+              "name": "headline",
+              "value": "={{ $('Assess & Decide').item.json.headline }}",
+              "type": "string"
+            },
+            {
+              "name": "sourceSummary",
+              "value": "={{ $('Assess & Decide').item.json.sourceSummary }}",
+              "type": "string"
+            },
+            {
+              "name": "template",
+              "value": "Clean Blue Lower-Third",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b36e0e42-7606-4f75-988e-82d8f0e648d5",
+      "name": "Prepare Branded Layout",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2592,
+        2976
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hcti.io/v1/image",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"html\": \"<div class='card'><img class='bg' src='\" + $('Image Search').first().json.images[0] + \"'/><div class='overlay'><h1>\" + $json.headline + \"</h1></div></div>\", \"css\": \"body{margin:0;padding:0;} .card{position:relative;width:1080px;height:1080px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000;} .bg{width:100%;height:100%;object-fit:cover;} .overlay{position:absolute;bottom:0;left:0;width:100%;background:linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0));padding:60px 40px 40px;box-sizing:border-box;} .overlay h1{color:#fff;font-family:Arial, sans-serif;font-size:44px;font-weight:800;margin:0;line-height:1.2;}\" } }}",
+        "options": {}
+      },
+      "id": "fcad6680-fbb4-414e-ba9e-e5638053ba72",
+      "name": "Compose Branded Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2384,
+        2976
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "ImEXsD4eYT2jQJME",
+          "name": "Unnamed credential"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "you@example.com",
+        "subject": "=Approve Instagram post: {{ $('Assess & Decide').item.json.figure }}",
+        "message": "=Figure: {{ $('Assess & Decide').item.json.figure }}\nHeadline: {{ $('Assess & Decide').item.json.headline }}\nSource: {{ $('Assess & Decide').item.json.sourceSummary }} — <a href=\"{{ $('Assess & Decide').item.json.url }}\">article</a>\nTemplate: Clean Blue Lower-Third\n\nPreview:\n{{ $json.url }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "disapproveLabel": "Reject"
+          }
+        },
+        "options": {}
+      },
+      "id": "388bb760-59c3-4b40-9941-9fcdcd76452e",
+      "name": "Email Approval Request",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -2160,
+        2976
+      ],
+      "webhookId": "49e9e3ba-fcbe-4140-822f-1ad6cf437fe3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "H19I3Rv1YyQfsl1D",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d5a65812-fbed-48e6-98bf-de226b8e9c55",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1936,
+        2976
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI",
+          "mode": "list",
+          "cachedResultName": "POLITICAL NEWS ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1035176206,
+          "mode": "list",
+          "cachedResultName": "ProcessedLog",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit#gid=1035176206"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "figure": "={{ $('Assess & Decide').first().json.figure }}",
+            "status": "rejected",
+            "timestamp": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "aaa2778e-1ca7-4839-a137-1c2fb06d0da1",
+      "name": "Log Rejected",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -1984,
+        2624
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7QGNj1zeNQ5ol5fy",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Compose Branded Image').item.json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "db23a291-f372-4f28-85f2-8c2b1624a10e",
+      "name": "Download Branded Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1712,
+        2976
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI",
+          "mode": "list",
+          "cachedResultName": "POLITICAL NEWS ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1035176206,
+          "mode": "list",
+          "cachedResultName": "ProcessedLog",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1e3152-JsktnLEZg5m4mHD6X9VLcJjyZL2363KStJWaI/edit#gid=1035176206"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "figure": "={{ $('Assess & Decide').first().json.figure }}",
+            "status": "published",
+            "headline": "={{ $('Assess & Decide').first().json.headline }}",
+            "timestamp": "={{ $now.toISO() }}",
+            "reason": "approved and published"
+          },
+          "matchingColumns": [
+            "figure"
+          ],
+          "schema": [
+            {
+              "id": "figure",
+              "displayName": "figure",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "headline",
+              "displayName": "headline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "586c0b32-af60-4d17-9e84-893df7e75e9f",
+      "name": "Log Published",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -1280,
+        2976
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7QGNj1zeNQ5ol5fy",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -4288,
+        3296
+      ],
+      "id": "6d8e74ea-dcf9-4b20-905e-0872001eadac",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "zLoD6Il04MHEu6b1",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "a46cd381-5dfb-46c8-b0b5-03527e783925",
+      "name": "Every 6 Hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -5904,
+        3184
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Send Photo to Slack": {
+      "main": [
+        [
+          {
+            "node": "Log Published1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Processed Log1": {
+      "main": [
+        [
+          {
+            "node": "Read Political Figures1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Political Figures1": {
+      "main": [
+        [
+          {
+            "node": "Dedupe Distinct Figures1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dedupe Distinct Figures1": {
+      "main": [
+        [
+          {
+            "node": "Exactly 5 Distinct Figures?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exactly 5 Distinct Figures?1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Figures1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Figures1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Tavily News Search1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tavily News Search1": {
+      "main": [
+        [
+          {
+            "node": "Extract Top Article1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Top Article1": {
+      "main": [
+        [
+          {
+            "node": "Evaluate & Write Headline1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate & Write Headline1": {
+      "main": [
+        [
+          {
+            "node": "Assess & Decide1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluation Schema1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Evaluate & Write Headline1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assess & Decide1": {
+      "main": [
+        [
+          {
+            "node": "Newsworthy & New?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Newsworthy & New?1": {
+      "main": [
+        [
+          {
+            "node": "Image Search1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Skipped1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Skipped1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Figures1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Search1": {
+      "main": [
+        [
+          {
+            "node": "Download Image1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Image1": {
+      "main": [
+        [
+          {
+            "node": "Verify Image Identity1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Image Identity1": {
+      "main": [
+        [
+          {
+            "node": "Image Matches Figure?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini (Vision)1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Verify Image Identity1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verification Schema1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Verify Image Identity1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Matches Figure?1": {
+      "main": [
+        [
+          {
+            "node": "Prepare Branded Layout1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Image Mismatch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Image Mismatch1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Figures1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Branded Layout1": {
+      "main": [
+        [
+          {
+            "node": "Compose Branded Image1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose Branded Image1": {
+      "main": [
+        [
+          {
+            "node": "Email Approval Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Approval Request1": {
+      "main": [
+        [
+          {
+            "node": "Approved?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?1": {
+      "main": [
+        [
+          {
+            "node": "Download Branded Image1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Rejected1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Rejected1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Figures1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Branded Image1": {
+      "main": [
+        [
+          {
+            "node": "Send Photo to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Published1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Figures1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Evaluate & Write Headline1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 6 Hours1": {
+      "main": [
+        [
+          {
+            "node": "Read Processed Log1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Photo to Slack1": {
+      "main": [
+        [
+          {
+            "node": "Log Published",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Processed Log": {
+      "main": [
+        [
+          {
+            "node": "Read Political Figures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Political Figures": {
+      "main": [
+        [
+          {
+            "node": "Dedupe Distinct Figures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dedupe Distinct Figures": {
+      "main": [
+        [
+          {
+            "node": "Exactly 5 Distinct Figures?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exactly 5 Distinct Figures?": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Figures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Figures": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Tavily News Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tavily News Search": {
+      "main": [
+        [
+          {
+            "node": "Extract Top Article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Top Article": {
+      "main": [
+        [
+          {
+            "node": "Evaluate & Write Headline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate & Write Headline": {
+      "main": [
+        [
+          {
+            "node": "Assess & Decide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluation Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Evaluate & Write Headline",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assess & Decide": {
+      "main": [
+        [
+          {
+            "node": "Newsworthy & New?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Newsworthy & New?": {
+      "main": [
+        [
+          {
+            "node": "Image Search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Skipped": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Figures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Search": {
+      "main": [
+        [
+          {
+            "node": "Download Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Image": {
+      "main": [
+        [
+          {
+            "node": "Verify Image Identity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Image Identity": {
+      "main": [
+        [
+          {
+            "node": "Image Matches Figure?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini (Vision)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Verify Image Identity",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verification Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Verify Image Identity",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Matches Figure?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Branded Layout",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Image Mismatch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Image Mismatch": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Figures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Branded Layout": {
+      "main": [
+        [
+          {
+            "node": "Compose Branded Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose Branded Image": {
+      "main": [
+        [
+          {
+            "node": "Email Approval Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Approval Request": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Download Branded Image",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Rejected": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Figures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Branded Image": {
+      "main": [
+        [
+          {
+            "node": "Send Photo to Slack1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Published": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Figures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Evaluate & Write Headline",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 6 Hours": {
+      "main": [
+        [
+          {
+            "node": "Read Processed Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "9d85d5c7-db34-44f7-b55b-af0f1b5768e8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "aef2ee4895d9bc675dfa2305fc23e5ff51fa46d792a8377e6255b2a2c9b3a642"
+  },
+  "nodeGroups": [
+    {
+      "id": "cb331a09-619b-49b9-800a-1f3c70021707",
+      "nodeIds": [],
+      "name": "Group 1"
+    }
+  ],
+  "id": "BdIN0gtuWb3R6Cpb",
+  "tags": []
+}
